@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import * as ai from './ai.js';
+import { shopRoutes } from './shop.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID, createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
@@ -78,6 +79,7 @@ app.post('/api/context', (req, res) => { const { type, title, body, sector, sour
 app.patch('/api/context/:id', (req, res) => { const item = state.items.find(x => x.id === req.params.id); if (!item)
     return res.status(404).json({ error: 'No encontrado' }); if (!['unverified', 'confirmed', 'denied'].includes(req.body.status))
     return res.status(400).json({ error: 'Estado no válido' }); item.status = req.body.status; post('World Desk', item.sector, `Actualización: “${item.title}” figura ahora como ${item.status === 'confirmed' ? 'confirmado' : item.status === 'denied' ? 'desmentido' : 'no verificado'}.`, 'fact-check'); event('fact-check', `Estado actualizado: ${item.title}`, item.status); save(); res.json(item); });
+shopRoutes(app);
 app.get('/api/ai/config', (_q, res) => res.json(ai.publicConfig()));
 app.put('/api/ai/config', (req, res) => { try {
     ai.saveConfig(req.body);

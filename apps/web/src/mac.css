@@ -48,3 +48,7 @@ html[data-theme=light] .shell{background:url(/assets/aurora.svg) center/cover,li
 .plus{display:grid;justify-items:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.dock button:hover{transform:none!important}}
 .app header{justify-content:flex-start}
+.shop{display:grid;gap:14px}.shop input{flex:1;padding:12px;border-radius:12px;border:1px solid var(--line2);background:var(--win);color:inherit}
+.search{display:flex;gap:10px}.shop form.panel{display:grid;gap:12px;max-width:420px;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.grid article{display:grid;gap:8px;align-content:start;padding:16px}
+.toast{position:fixed;top:44px;right:20px;padding:12px 18px;border-radius:14px;background:var(--win);backdrop-filter:blur(30px);border:1px solid var(--line2);z-index:6;animation:win .3s var(--ease-apple)}.toast:empty{display:none}
