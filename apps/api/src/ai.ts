@@ -25,7 +25,7 @@ export function saveConfig(b: Partial<Config>) {
 export async function askJson(prompt: string): Promise<any> {
   const c = config();
   const r = await fetch(c.url, {
-    method: 'POST', signal: AbortSignal.timeout(45000),
+    method: 'POST', signal: AbortSignal.timeout(300000),
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${c.key}` },
     body: JSON.stringify({ model: c.model, messages: [{ role: 'system', content: 'Responde solo con JSON válido. Nunca presentes un rumor sin verificar como hecho.' }, { role: 'user', content: prompt }] })
   });

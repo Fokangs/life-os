@@ -11,6 +11,11 @@ const recurring = (b) => ['alquiler', 'sueldo', 'suscripcion', 'cuotas'].include
 export function shopRoutes(app, send, note) {
     const file = path.join(process.env.LIFE_OS_DATA_DIR || path.join(process.cwd(), 'data'), 'shop.json');
     let db = { balance: null, owned: [], results: [], followers: 1000, days: 0, offers: [], reputation: 50 };
+    const empty = structuredClone(db);
+    const reload = () => { db = structuredClone(empty); try {
+        db = { ...db, ...JSON.parse(fs.readFileSync(file, 'utf8')) };
+    }
+    catch { /* first run */ } };
     try {
         db = { ...db, ...JSON.parse(fs.readFileSync(file, 'utf8')) };
     }
@@ -90,7 +95,7 @@ export function shopRoutes(app, send, note) {
         res.json(db);
     });
     // Called on every "Advance day".
-    return async (days) => {
+    const tick = async (days) => {
         for (let d = 0; d < days; d++) {
             db.days++;
             db.followers = Math.round(db.followers * (0.99 + Math.random() * 0.05));
@@ -133,4 +138,5 @@ export function shopRoutes(app, send, note) {
             send(who, text);
         }
     };
+    return Object.assign(tick, { reload });
 }

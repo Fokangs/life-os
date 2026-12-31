@@ -52,10 +52,11 @@ export function AppView({ tab }: { tab: string }) {
   if (tab === 'Instagram') return <section className="app photos">{toggle}
     <div className="stories">{[...new Set<string>(posts.map(name))].slice(0, 10).map(n => <span key={n}><i><Avatar name={n} /></i><small>{n}</small></span>)}</div>
     {posts.map(p => <article key={p.id}><header><Avatar name={name(p)} /><b>{name(p)}</b></header>
-      <div className="pic" style={art(p.text)} onDoubleClick={() => setLiked(l => ({ ...l, [p.id]: true }))} />
+      {p.images ? <div className="carousel">{p.images.map((i: string) => <img key={i} src={`${API}/media/${i}`} alt={`Foto de ${name(p)}`} />)}</div> : <div className="pic" style={art(p.text)} onDoubleClick={() => setLiked(l => ({ ...l, [p.id]: true }))} />}
       <div className="actions">{like(p.id)}<MessageCircle size={21} /><Share2 size={21} /><Bookmark size={21} className="end" /></div><p><b>{name(p)}</b> {p.text}</p></article>)}
   </section>;
   if (tab === 'TikTok') return <section className="app videos">{toggle}{posts.map(p => <article key={p.id} style={art(p.text)}>
+    {p.images && <img className="film" src={`${API}/media/${p.images[0]}`} alt="" />}
     <div className="caption"><b>@{name(p)}</b><p>{p.text}</p></div>
     <div className="rail"><span className="plus"><Avatar name={name(p)} /><Plus size={14} /></span>{like(p.id)}<MessageCircle size={24} /><Share2 size={24} /></div></article>)}</section>;
   const inbox: any[] = state.notifications || [];

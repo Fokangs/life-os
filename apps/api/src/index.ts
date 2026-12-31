@@ -3,6 +3,8 @@ import express, { type Request, type Response, type NextFunction } from 'express
 import cors from 'cors';
 import * as ai from './ai.js';
 import { shopRoutes } from './shop.js';
+import { studioRoutes } from './studio.js';
+import { autonomy } from './auto.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID, createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
@@ -42,8 +44,10 @@ const shopTick=shopRoutes(app,(from,text,channel='direct')=>{const m={id:id(),co
 app.get('/api/ai/config',(_q,res)=>res.json(ai.publicConfig()));
 app.put('/api/ai/config',(req,res)=>{try{ai.saveConfig(req.body);res.json(ai.publicConfig())}catch(e){res.status(400).json({error:(e as Error).message})}});
 app.post('/api/ai/test',async(_q,res)=>{if(!ai.ready())return res.status(400).json({error:'Falta la URL o la clave.'});try{await ai.askJson('Devuelve {"ok":true}');res.json({ok:true})}catch(e){res.status(502).json({error:(e as Error).message})}});
+const studioTick=studioRoutes(app,{stateFile:dbFile,current:()=>state,flush:save,reload:()=>{state=load();save();shopTick.reload()},reset:(name,c)=>{state=structuredClone(initial);state.world={...state.world,id:id(),name,createdAt:now()};state.character={...state.character,organization:'',sectors:['general'],traits:[],goals:[],...c,id:'char-main'};state.posts=[];state.messages=[];state.notifications=[];state.memories=[];state.events=[];state.items=[];state.relationships=[];state.lastSimulationAt=Date.now();save()},publish:(owner,images)=>{const p=post(owner,'general','Dump del día 📸','photo');Object.assign(p,{images});save()},hello:name=>{state.messages.unshift({id:id(),conversationId:`direct-${name}`,senderId:name,recipientId:state.character.id,text:'¡Hola! ¿Qué tal?',createdAt:now(),read:false});save()}});
+autonomy(app,{state:()=>state,post:(who,text)=>{post(who,'general',text,'ai');save()},message:(who,text,channel)=>{const m={id:id(),conversationId:`${channel}-${who}`,senderId:who,recipientId:state.character.id,text,createdAt:now(),read:false};state.messages.unshift(m);notify('message',`Mensaje de ${who}`,m.id);save()}});
 const worldContext=()=>JSON.stringify({world:state.world,character:state.character,context:state.items.slice(0,8),recentPosts:state.posts.slice(0,6).map(p=>p.text),memories:state.memories.slice(0,8).map(m=>m.text)});
-app.post('/api/simulate',async(req,res)=>{const result:any=runSimulation(Number(req.body.days)||1);await shopTick(Math.min(Math.max(Number(req.body.days)||1,1),30));if(ai.ready()){try{const out=await ai.askJson(`Escribe 3 publicaciones nuevas en español para este mundo. Formato {"posts":[{"account":"","sector":"${sectors.join('|')}","text":""}]}. Mundo: ${worldContext()}`);for(const p of (out.posts||[]).slice(0,3))if(p.account&&p.text&&sectors.includes(p.sector))post(String(p.account),p.sector,String(p.text),'ai');save()}catch(e){result.aiError=(e as Error).message}}res.json(result)});
+app.post('/api/simulate',async(req,res)=>{const result:any=runSimulation(Number(req.body.days)||1);studioTick();await shopTick(Math.min(Math.max(Number(req.body.days)||1,1),30));if(ai.ready()){try{const out=await ai.askJson(`Escribe 3 publicaciones nuevas en español para este mundo. Formato {"posts":[{"account":"","sector":"${sectors.join('|')}","text":""}]}. Mundo: ${worldContext()}`);for(const p of (out.posts||[]).slice(0,3))if(p.account&&p.text&&sectors.includes(p.sector))post(String(p.account),p.sector,String(p.text),'ai');save()}catch(e){result.aiError=(e as Error).message}}res.json(result)});
 // Memory and autonomous character decisions.
 app.get('/api/memory',(req,res)=>res.json(state.memories.filter(m=>!req.query.characterId||m.characterId===req.query.characterId)));
 app.post('/api/memory',(req,res)=>{if(!req.body.text)return res.status(400).json({error:'text requerido'});const m={id:id(),characterId:req.body.characterId||state.character.id,kind:req.body.kind||'episodic',text:req.body.text,importance:Number(req.body.importance)||5,createdAt:now()};state.memories.unshift(m);save();res.status(201).json(m)});

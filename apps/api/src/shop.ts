@@ -14,6 +14,8 @@ const recurring = (b: string) => ['alquiler', 'sueldo', 'suscripcion', 'cuotas']
 export function shopRoutes(app: Express, send: (from: string, text: string, channel?: string) => void, note: (text: string) => void) {
   const file = path.join(process.env.LIFE_OS_DATA_DIR || path.join(process.cwd(), 'data'), 'shop.json');
   let db: { balance: number | null; owned: Item[]; results: Item[]; followers: number; days: number; offers: { brand: string; pay: number; done: boolean }[]; start?: string; field?: string; isPublic?: boolean; reputation: number } = { balance: null, owned: [], results: [], followers: 1000, days: 0, offers: [], reputation: 50 };
+  const empty = structuredClone(db);
+  const reload = () => { db = structuredClone(empty); try { db = { ...db, ...JSON.parse(fs.readFileSync(file, 'utf8')) }; } catch { /* first run */ } };
   try { db = { ...db, ...JSON.parse(fs.readFileSync(file, 'utf8')) }; } catch { /* first run */ }
   const today = () => plus(db.start || new Date().toISOString().slice(0, 10), db.days);
   const schedule = (i: Item) => { i.anchor = new Date(today()).getUTCDate(); i.due = nextMonth(today(), i.anchor); };
@@ -59,7 +61,7 @@ export function shopRoutes(app: Express, send: (from: string, text: string, chan
   });
 
   // Called on every "Advance day".
-  return async (days: number) => {
+  const tick = async (days: number) => {
     for (let d = 0; d < days; d++) {
       db.days++;
       db.followers = Math.round(db.followers * (0.99 + Math.random() * 0.05));
@@ -89,4 +91,5 @@ export function shopRoutes(app: Express, send: (from: string, text: string, chan
       send(who, text);
     }
   };
+  return Object.assign(tick, { reload });
 }
