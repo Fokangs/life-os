@@ -79,7 +79,7 @@ app.post('/api/context', (req, res) => { const { type, title, body, sector, sour
 app.patch('/api/context/:id', (req, res) => { const item = state.items.find(x => x.id === req.params.id); if (!item)
     return res.status(404).json({ error: 'No encontrado' }); if (!['unverified', 'confirmed', 'denied'].includes(req.body.status))
     return res.status(400).json({ error: 'Estado no válido' }); item.status = req.body.status; post('World Desk', item.sector, `Actualización: “${item.title}” figura ahora como ${item.status === 'confirmed' ? 'confirmado' : item.status === 'denied' ? 'desmentido' : 'no verificado'}.`, 'fact-check'); event('fact-check', `Estado actualizado: ${item.title}`, item.status); save(); res.json(item); });
-shopRoutes(app);
+const shopTick = shopRoutes(app, (from, text, channel = 'direct') => { const m = { id: id(), conversationId: `${channel}-${from}`, senderId: from, recipientId: state.character.id, text, createdAt: now(), read: false }; state.messages.unshift(m); notify('message', `Mensaje de ${from}`, m.id); save(); }, text => { notify('payment', text); save(); });
 app.get('/api/ai/config', (_q, res) => res.json(ai.publicConfig()));
 app.put('/api/ai/config', (req, res) => { try {
     ai.saveConfig(req.body);
@@ -97,7 +97,7 @@ catch (e) {
     res.status(502).json({ error: e.message });
 } });
 const worldContext = () => JSON.stringify({ world: state.world, character: state.character, context: state.items.slice(0, 8), recentPosts: state.posts.slice(0, 6).map(p => p.text), memories: state.memories.slice(0, 8).map(m => m.text) });
-app.post('/api/simulate', async (req, res) => { const result = runSimulation(Number(req.body.days) || 1); if (ai.ready()) {
+app.post('/api/simulate', async (req, res) => { const result = runSimulation(Number(req.body.days) || 1); await shopTick(Math.min(Math.max(Number(req.body.days) || 1, 1), 30)); if (ai.ready()) {
     try {
         const out = await ai.askJson(`Escribe 3 publicaciones nuevas en español para este mundo. Formato {"posts":[{"account":"","sector":"${sectors.join('|')}","text":""}]}. Mundo: ${worldContext()}`);
         for (const p of (out.posts || []).slice(0, 3))

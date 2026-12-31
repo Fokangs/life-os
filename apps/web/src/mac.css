@@ -52,3 +52,4 @@ html[data-theme=light] .shell{background:url(/assets/aurora.svg) center/cover,li
 .search{display:flex;gap:10px}.shop form.panel{display:grid;gap:12px;max-width:420px;padding:20px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.grid article{display:grid;gap:8px;align-content:start;padding:16px}
 .toast{position:fixed;top:44px;right:20px;padding:12px 18px;border-radius:14px;background:var(--win);backdrop-filter:blur(30px);border:1px solid var(--line2);z-index:6;animation:win .3s var(--ease-apple)}.toast:empty{display:none}
+.dm{display:block;margin:8px auto;padding:8px 16px;border-radius:20px;border:1px solid var(--line2);background:var(--win);color:inherit}.videos .dm{position:absolute;z-index:2}.shop select{padding:8px;border-radius:10px}

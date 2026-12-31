@@ -15,6 +15,7 @@ export function AppView({ tab }: { tab: string }) {
   const [mail, setMail] = useState<any>(null);
   const [liked, setLiked] = useState<Record<string, boolean>>({});
   const [error, setError] = useState('');
+  const [dm, setDm] = useState(false);
   const load = useCallback(async () => {
     try {
       const [s, m] = await Promise.all(['/state', '/messages'].map(p => fetch(API + p).then(r => r.json())));
@@ -27,32 +28,34 @@ export function AppView({ tab }: { tab: string }) {
   const name = (p: any) => p.account?.name || p.authorName || p.account || p.author || 'LIFE OS';
   const like = (id: string) => <button className={liked[id] ? 'act liked' : 'act'} aria-label="Me gusta" aria-pressed={!!liked[id]} onClick={() => setLiked(l => ({ ...l, [id]: !l[id] }))}><Heart size={21} fill={liked[id] ? 'currentColor' : 'none'} /></button>;
 
-  if (tab === 'WhatsApp') {
-    const contacts: string[] = [...new Set<string>([...(state.relationships || []).map((r: any) => r.name), ...posts.map(name)].filter(Boolean))].slice(0, 12);
+  const prefix = tab === 'WhatsApp' ? 'direct-' : tab === 'Instagram' ? 'ig-' : 'tt-';
+  const toggle = <button className="dm" onClick={() => { setDm(!dm); setWho(''); }}>{dm ? '← Volver' : 'Mensajes (DM)'}</button>;
+  if (tab === 'WhatsApp' || (dm && tab !== 'Mail')) {
+    const contacts: string[] = [...new Set<string>([...messages.map(m => String(m.conversationId)).filter(c => c.startsWith(prefix) && c !== 'direct-char-main').map(c => c.slice(prefix.length)), ...(tab === 'WhatsApp' ? (state.relationships || []).map((r: any) => r.name) : []), ...posts.map(name)].filter(Boolean))].slice(0, 20);
     const current = who || contacts[0] || 'Contacto';
-    const thread = (c: string) => messages.filter(m => m.conversationId === `direct-${c}`).reverse();
+    const thread = (c: string) => messages.filter(m => m.conversationId === prefix + c).reverse();
     const send = async (e: FormEvent) => {
       e.preventDefault(); if (!text.trim()) return;
       try {
-        const r = await fetch(API + '/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ recipientId: current, text }) });
+        const r = await fetch(API + '/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ recipientId: current, conversationId: prefix + current, text }) });
         if (!r.ok) throw Error();
         setText(''); load();
       } catch { setError('No se pudo enviar.'); }
     };
     return <section className="app chat">
-      <div className="list"><h2>Chats</h2>{contacts.map(c => <button key={c} className={c === current ? 'row on' : 'row'} onClick={() => setWho(c)}><Avatar name={c} /><span><b>{c}</b><small>{thread(c).at(-1)?.text || 'Toca para escribir'}</small></span></button>)}</div>
+      <div className="list">{tab !== 'WhatsApp' && toggle}<h2>Chats</h2>{contacts.map(c => <button key={c} className={c === current ? 'row on' : 'row'} onClick={() => setWho(c)}><Avatar name={c} /><span><b>{c}</b><small>{thread(c).at(-1)?.text || 'Toca para escribir'}</small></span></button>)}</div>
       <div className="thread"><header><Avatar name={current} /><b>{current}</b><small>{error}</small></header>
         <div className="bubbles">{[...thread(current)].reverse().map(m => <p key={m.id} className={m.senderId === state.character.id ? 'mine' : ''}>{m.text}</p>)}</div>
         <form onSubmit={send}><input value={text} onChange={e => setText(e.target.value)} placeholder="Mensaje" aria-label="Mensaje" /><button aria-label="Enviar"><Send size={18} /></button></form></div>
     </section>;
   }
-  if (tab === 'Instagram') return <section className="app photos">
+  if (tab === 'Instagram') return <section className="app photos">{toggle}
     <div className="stories">{[...new Set<string>(posts.map(name))].slice(0, 10).map(n => <span key={n}><i><Avatar name={n} /></i><small>{n}</small></span>)}</div>
     {posts.map(p => <article key={p.id}><header><Avatar name={name(p)} /><b>{name(p)}</b></header>
       <div className="pic" style={art(p.text)} onDoubleClick={() => setLiked(l => ({ ...l, [p.id]: true }))} />
       <div className="actions">{like(p.id)}<MessageCircle size={21} /><Share2 size={21} /><Bookmark size={21} className="end" /></div><p><b>{name(p)}</b> {p.text}</p></article>)}
   </section>;
-  if (tab === 'TikTok') return <section className="app videos">{posts.map(p => <article key={p.id} style={art(p.text)}>
+  if (tab === 'TikTok') return <section className="app videos">{toggle}{posts.map(p => <article key={p.id} style={art(p.text)}>
     <div className="caption"><b>@{name(p)}</b><p>{p.text}</p></div>
     <div className="rail"><span className="plus"><Avatar name={name(p)} /><Plus size={14} /></span>{like(p.id)}<MessageCircle size={24} /><Share2 size={24} /></div></article>)}</section>;
   const inbox: any[] = state.notifications || [];
