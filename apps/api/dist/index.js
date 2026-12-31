@@ -166,7 +166,7 @@ app.post('/api/conversations', (req, res) => { const c = { id: id(), type: req.b
 app.get('/api/messages', (req, res) => res.json(state.messages.filter(m => !req.query.conversationId || m.conversationId === req.query.conversationId)));
 app.post('/api/messages', (req, res) => { const { conversationId, text, recipientId } = req.body; if (!text || (!conversationId && !recipientId))
     return res.status(400).json({ error: 'text y conversación/destinatario requeridos' }); const m = { id: id(), conversationId: conversationId || `direct-${recipientId}`, senderId: state.character.id, recipientId: recipientId || null, text, createdAt: now(), read: false }; state.messages.unshift(m); save(); res.status(201).json(m); if (ai.ready()) {
-    const from = state.relationships[0]?.name || 'Contacto';
+    const from = m.recipientId && m.recipientId !== 'char-main' ? String(m.recipientId) : state.relationships[0]?.name || 'Contacto';
     ai.askJson(`Eres ${from} y respondes por chat, en español, a este mensaje: ${JSON.stringify(m.text)}. Formato {"text":""}. Mundo: ${worldContext()}`).then(out => { if (!out.text)
         return; state.messages.unshift({ id: id(), conversationId: m.conversationId, senderId: from, recipientId: state.character.id, text: `${from}: ${out.text}`, createdAt: now(), read: false }); notify('message', 'Nuevo mensaje recibido', m.id); save(); }).catch(e => notify('system', `La IA no pudo responder: ${e.message}`));
 } });
