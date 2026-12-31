@@ -1,0 +1,30 @@
+{
+  "name": "life-os",
+  "private": true,
+  "version": "0.3.0",
+  "workspaces": [
+    "apps/api",
+    "apps/web",
+    "apps/desktop"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "npm --workspace apps/api run dev",
+    "dev:web": "npm --workspace apps/web run dev",
+    "build": "npm --workspace apps/api run build && npm --workspace apps/web run build",
+    "start": "npm --workspace apps/api run start",
+    "dev:mobile": "npm --workspace apps/mobile run start",
+    "dev:desktop": "npm --workspace apps/desktop run tauri",
+    "web:build": "npm --workspace apps/web run build",
+    "desktop:dev": "npm --workspace apps/desktop run tauri -- dev",
+    "desktop:build": "npm --workspace apps/desktop run tauri -- build",
+    "desktop:prepare": "npm run build && node scripts/prepare-sidecar.mjs && npm run test:assets",
+    "desktop:build:msi": "npm run desktop:build -- --bundles msi",
+    "test:assets": "node scripts/check-assets.mjs",
+    "desktop:icons": "npm --workspace apps/desktop run tauri -- icon ../web/public/assets/life-os-mark.svg"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "esbuild": "^0.25.0"
+  }
+}

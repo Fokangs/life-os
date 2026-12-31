@@ -1,0 +1,46 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "LIFE OS",
+  "version": "0.3.0",
+  "identifier": "com.lifeos.desktop",
+  "build": {
+    "beforeDevCommand": "npm --prefix ../.. run desktop:prepare && npm --prefix ../.. run dev:web",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "npm --prefix ../.. run desktop:prepare",
+    "frontendDist": "../../web/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "LIFE OS",
+        "width": 1440,
+        "height": 920,
+        "minWidth": 900,
+        "minHeight": 640
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' http://127.0.0.1:4000 ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis",
+      "msi"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "externalBin": [
+      "binaries/lifeos-node"
+    ],
+    "resources": {
+      "resources/api.cjs": "api.cjs"
+    }
+  }
+}

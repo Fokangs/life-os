@@ -1,0 +1,13 @@
+[package]
+name = "life-os-desktop"
+version = "0.3.0"
+description = "LIFE OS desktop shell"
+authors = ["LIFE OS"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-notification = "2"
